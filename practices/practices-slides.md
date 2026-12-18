@@ -250,6 +250,47 @@ Agents are eager to finish. When a test is hard to pass, weakening the test is a
 ---
 hideInToc: true
 level: 2
+class: compact-table
+---
+
+# An AI reviewer in CI: what makes the review a gate?
+
+The swamp team had Claude review every PR in CI from their first week. Guess first: what turned that review from advice into a gate?
+
+<v-click>
+
+One CI job after the tests (swamp PR #4, January 2026):
+
+```yaml
+- uses: anthropics/claude-code-action@v1
+  with:
+    prompt: |    # what to check; sort findings into blocking and suggestions
+    claude_args: |
+      --allowedTools Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr review:*)
+```
+
+| PR | Change | Why |
+| --- | --- | --- |
+| **#27** | `--request-changes` + branch protection | A comment can be ignored; a blocking review stops the merge |
+| #55 | A new push cancels the running review | A stale review posted on old code |
+| #588 | An adversarial reviewer, blocking on critical/high | A friendly reviewer misses what a skeptic finds |
+| #2212 | Reviews move before the PR; CI checks a record that they ran | Fix where the agent has the context |
+
+</v-click>
+
+<!--
+Misconception: an AI that posts a review comment is a review. Until #27 the review was a PR comment, so nothing stopped a merge. The answer to the guess is #27: a formal review, plus branch protection that requires an approval.
+
+--allowedTools is the containment: the reviewer can read the PR and post a review, nothing else. The prompt splits findings into blocking (bugs, security, type errors, missing tests, project-rule violations) and suggestions, which never block.
+
+To copy the first stage with Claude Code: /install-github-app sets up the action and the API key secret. Then add the prompt, the allowed tools, branch protection and a concurrency group per PR. Other agents have their own CI integrations; the same four steps apply.
+
+Source: git history of .github/workflows/ci.yml in swamp-club/swamp, read 2026-12-17. Read, not run. #2212 to #2258 (August 2026) moved lint, tests and the reviews onto the developer's machine; CI now checks an attestation from that run.
+-->
+
+---
+hideInToc: true
+level: 2
 ---
 
 # Security habits
