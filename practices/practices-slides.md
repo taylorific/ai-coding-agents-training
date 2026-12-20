@@ -231,6 +231,198 @@ cd ../myrepo-fix-login               # start your agent here
 ---
 hideInToc: true
 level: 2
+class: compact-table
+---
+
+# Agents on three machines: where do you watch them?
+
+A home server, a cloud VM and your laptop each run agents. Guess first: SSH into each one and
+attach `tmux`?
+
+<v-click>
+
+Run an **agent multiplexer** on each machine and connect to all of them from one place.
+[Herdr](https://herdr.dev) is one: free, open source, and agent-agnostic.
+
+```bash
+herdr machine add workbox     # once, for any machine you can reach over SSH
+herdr --remote workbox        # attach; the agents keep running when you close the window
+```
+
+| Without | With one place to connect |
+| --- | --- |
+| A terminal per machine | Every machine's agents in one sidebar, by status: needs you, done, working |
+| Close the laptop, lose the session | Agents keep running on their machine |
+| Desk only | The Herdr phone app: answer the agent that needs you, over SSH or Tailscale |
+
+Paul Stack's whole setup: *"`herdr --remote macstudio --session default`, that's my command"*.
+
+</v-click>
+
+<!--
+Misconception: running agents on several machines means juggling several terminals. A runtime on
+each machine keeps the agents alive; one client shows all of them, and you only look at the one
+that needs you.
+
+From herdr.dev, read 2026-12-19 (TUI docs 0.9.5): "Each machine keeps its own Herdr server,
+sessions, and running processes." "Its agents keep running there while your laptop sleeps or the
+app is closed." Transport is SSH; herdr "does not copy local command plugins, configuration,
+executables, or secrets onto SSH hosts". License Apache 2.0.
+
+Two products share the name: the Herdr TUI (`herdr`, shown here) and the newer desktop app on
+herdr-core with the `hc` CLI (`hc machine add box@my-server`, `hc run --on my-server --bg claude`).
+They don't share agents. The phone app (iPhone, iPad, Android) talks to herdr-core only, not the
+TUI: "There's no Herdr account and no server of ours in between."
+
+Status detection: the TUI reads the bottom of each pane for known agents (Claude Code, Codex,
+Copilot CLI, Cursor, OpenCode, Pi, Antigravity CLI; state only for Amp, Kiro CLI and Gemini CLI).
+The desktop app reads only the OSC 7501 status escape that an agent prints.
+
+From the swamp Discord: Paul Stack (Stack72) 2026-10-30, herdr at home on a Mac Studio, "herdr
+--remote macstudio --session default ... that's my command 😄 easy!!". archran 2026-11-18: "I leave
+it running on my home machine and connect to via tailnet on my mac air when I'm out of the house."
+jpisgeek 2026-11-18, the desktop app: "you can see the machines in the top left I have with their
+spaces ... and each agent gets its own section regardless of the hosts its on, in one spot", and the
+phone app: "I can keep my lazy ass on the couch with my phone and yell at agents all over my
+infra". webframp 2026-10-27: "herdr remote works on shitty United wifi". maphew 2026-10-30, on a
+phone over tailnet SSH, couldn't type ctrl-enter to send to Pi; pasting the escape `\033[13;5u`
+worked.
+
+Alternatives people named: tmux with agent hooks, Orca (diff view and browser in one window), Rex
+(built on Ghostty). Plain tmux over SSH also keeps agents alive; what it lacks is the one view
+across machines and the agent status.
+-->
+
+---
+hideInToc: true
+level: 2
+class: compact-table
+---
+
+# Herdr, Rex, Orca, Amp: four ways to watch your agents?
+
+People in the swamp community switch between all four, and run two together. Guess first: are
+they four versions of the same tool?
+
+<v-click>
+
+<div class="text-sm">
+
+| | What it is | Which agents | Other machines | Status and setup |
+| --- | --- | --- | --- | --- |
+| **[Herdr](https://herdr.dev)** | Agent multiplexer: terminal UI, or desktop app on herdr-core | Any terminal agent | SSH; phone app | Reads the screen (TUI) or OSC 7501 (app); TOML or JS mods |
+| **[Rex](https://superlogical.com/rex)** | A terminal with a multiplexer, from the Ghostty team | Any terminal agent | Rex Server, over SSH or Tailscale; iPhone | OSC 7501; Lua `init.lua` |
+| **[Orca](https://orca.dev)** | Desktop IDE: an agent per git worktree, diff view, browser | 27 agents side by side | SSH, remote servers, cloud VMs | MIT licence; phone companion |
+| **[Amp](https://ampcode.com)** | A coding agent, with its own apps | Amp only | Cloud "orbs": `amp -ox` | Built in; ask Puck "what needs me?" |
+
+</div>
+
+**No.** Herdr, Rex and Orca hold *any* agent; Amp is one agent that brings its own place to watch
+it. mellens' rule: *"an Amp / Herdr / Zed hierarchy of human focus"*: Amp chugs away alone, the
+multiplexer when you're steering, the editor when you're hands-on.
+
+</v-click>
+
+<!--
+Misconception: these are interchangeable. They answer different questions. A terminal or
+multiplexer (Rex, Herdr) holds whichever agents you start, on whichever machine; an IDE (Orca) adds
+worktrees, diffs and a browser around them; Amp is the agent itself, with apps and cloud machines
+for its own threads. Several people run two together: Rex as the terminal, Herdr inside it.
+
+Facts read 2026-12-19:
+- Herdr (herdr.dev, Apache 2.0, free): TUI 0.9.5 reads the bottom of each pane for known agents;
+  the desktop app and phone app run on herdr-core and read the OSC 7501 status escape. TUI config
+  is TOML; the app keeps JavaScript mods under ~/.config/herdr-app/.
+- Rex (superlogical.com/rex): "a new type of terminal" combining "a native terminal app, built
+  around the libghostty core, with a powerful multiplexer"; "We're the team behind Ghostty".
+  Clients: Mac, iPhone and iPad, Windows in alpha; Linux client not yet. Servers: Linux, FreeBSD,
+  Windows. "native support for Tailscale and SSH". Config in Lua, init.lua; ships "a built-in agent
+  skill". OSC 7501 is its "program status" protocol (idle, working, done, blocked, error). Homepage
+  says generally available; public testing began late October 2026. Price not stated.
+- Orca (orca.dev, Stably AI, MIT, free): "the open-source desktop IDE for running Claude Code,
+  Codex, Gemini CLI, and other coding agents side by side in isolated git worktrees"; diff viewer,
+  per-worktree browser, SSH worktrees, remote Orca servers, cloud VMs; iOS and Android companion.
+- Amp (ampcode.com): apps for Mac, iPhone and iPad, Android, Windows, Linux, with "the same
+  threads, orbs, and Puck"; orbs: "Every agent gets its own cloud computer"; `amp -ox` runs a prompt
+  in an orb and prints the thread URL. Puck: "A meta-agent for managing your other agents". Hobby
+  tier free; Individual $20/month.
+
+Swamp Discord:
+- mellens 2026-11-20: "I'm happy to let Amp chug away while I do something else, but when I want
+  more interaction I feel like I focus in with Orca. And then next level down I use nvim", then "an
+  Amp / Herdr / Zed hierarchy of human focus". 2026-12-04: "every morning Amp wakes up and sends me
+  a status update" (Amp's docs describe Puck, not a daily summary).
+- Thomas 2026-10-30: "I switched from herdr to orca ... because it was nice having the diff
+  view/browser all in one place".
+- ElOgro 2026-11-19: Rex with Herdr inside, "Rex feels a little better and supports the crafting of
+  other experiences through the OSC 7501". maphew: Rex "uses libghostty"; "the new herdr-core and
+  herdr-app seem to be directly overlapping with Rex".
+- jpisgeek 2026-11-19: Rex automations that call hc "to give me the herdr like agent functions
+  where it's lacking"; the swamp extension @jpisgeek/rex-herdr. 2026-11-25: "Herdr and Rex both
+  allow local connections as well."
+- mellens 2026-11-02: "Having been in the world of Orca for a few weeks I found Rex really sparse
+  out the box"; bixu 2026-11-25: "I haven't hit the ceiling on Rex yet".
+- Others named: tmux with agent hooks, t3 code, Zed with Delta, Paseo.
+-->
+
+---
+hideInToc: true
+level: 2
+class: compact-table
+---
+
+# Why customize the terminal your agents run in?
+
+People share herdr and Ghostty themes with sounds, colours and panels. Guess first: just for looks?
+
+<v-click>
+
+**Mostly for attention.** With five agents running, the question is which one needs you now.
+
+<div class="text-sm">
+
+| Change | What you get | Example from the swamp community |
+| --- | --- | --- |
+| A sound for "done" and "needs input" | You know without looking | sntxrr's swamp theme: Frogger croaks |
+| Status in each sidebar row | The blocked agent stands out | herdr's `[ui.sidebar.agents]` rows |
+| A colour per machine or project | No typing into the wrong agent | jpisgeek's Nightwire theme |
+| Your own panels | Approvals beside the agents | jpisgeek's swamp layout |
+
+</div>
+
+The settings are plain files, so let the agent write them. sntxrr: *"I just had `claude` port me
+to the herdr desktop app. It gave ME the prompts."*
+
+</v-click>
+
+<!--
+Misconception: terminal themes are a hobby. With several agents, a stalled agent waiting for a
+"yes" costs more than any keystroke you save; sounds, status and colour are how you notice it.
+
+herdr TUI (config docs 0.9.5, ~/.config/herdr/config.toml): `[ui.toast] delivery` notifies "when a
+background agent finishes or needs input" (herdr, terminal, system or off; no popup for the tab
+you're looking at); `[ui.sound]` takes mp3 files in `done_path` and `request_path`, per agent on or
+off; themes by name (`[theme] name = "catppuccin"`) or `[theme.custom]` colours; sidebar rows from
+tokens such as `state_icon`. The desktop app keeps settings, keys, layouts, themes and JavaScript
+mods under ~/.config/herdr-app/. Both are plain files an agent can edit.
+
+Sources, swamp Discord and GitHub:
+- sntxrr, 2026-10-09 and his post "I made my terminal look like a swamp (and it croaks)": a matched
+  herdr + Ghostty theme with Frogger notification sounds, github.com/sntxrr/herdr-swamp-club. "It
+  tickles me pink every time I hear the 'happy frogs' sound from herdr." 2026-10-30 on the desktop
+  app: "I just had claude port me to the herdr desktop app. It gave ME the prompts in fact."
+- jpisgeek, 2026-11-26: github.com/jpisgeek/neon-custom ("workstreams, sessions and individual agent
+  pane cards") and github.com/jpisgeek/nightwire ("fleet placement by machine, space, session and
+  pane"); 2026-11-02 and 11-18: herdr-swamp-layout, "approvals, runs and quick-run panels for the
+  swamp CLI, inside the Herdr desktop app", also a swamp extension.
+- mellens, 2026-12-04: "If I've been neglecting it to play with whatever @jpisgeek has concocted
+  this week in Herdr I end up with 15 agents blocked waiting on me". Customizing can become the
+  work; stop when you notice blocked agents sooner.
+-->
+
+---
+hideInToc: true
+level: 2
 ---
 
 # Review like it's a colleague's PR
